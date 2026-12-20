@@ -7,26 +7,28 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0f14; color: #e6edf3; font-family: "Segoe UI", system-ui, sans-serif; }
-  body { display: flex; flex-direction: column; align-items: center; padding: 12px 10px 10px; gap: 8px; border: 1px solid #1f2933; }
-  #status { font-size: 11px; letter-spacing: 2px; color: #22c55e; font-weight: 700; height: 16px; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2vh 3vw; gap: 1.6vh; border: 1px solid #1f2933; }
+  #status { flex: 0 0 auto; font-size: 11px; letter-spacing: 2px; color: #22c55e; font-weight: 700; }
   body.paused #status { color: #f59e0b; }
   #big {
-    width: 208px; height: 208px; border-radius: 50%; border: 6px solid #22c55e; background: radial-gradient(circle at 30% 25%, #17212b, #0d1319);
+    flex: 0 0 auto;
+    width: min(66vw, 46vh); height: min(66vw, 46vh);
+    border-radius: 50%; border: 6px solid #22c55e; background: radial-gradient(circle at 30% 25%, #17212b, #0d1319);
     color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
     box-shadow: 0 0 28px rgba(34,197,94,.35), inset 0 0 18px rgba(0,0,0,.6); transition: transform .08s, border-color .2s, box-shadow .2s;
   }
   #big:active { transform: scale(.97); }
   body.paused #big { border-color: #f59e0b; box-shadow: 0 0 22px rgba(245,158,11,.25), inset 0 0 18px rgba(0,0,0,.6); }
   #big.pulse { transform: scale(1.03); }
-  #count { font-weight: 800; font-size: 72px; line-height: 1; font-variant-numeric: tabular-nums; }
-  #label { margin-top: 6px; font-size: 11px; color: #8b98a5; letter-spacing: 1px; text-transform: uppercase; }
-  #stats { display: flex; gap: 14px; font-size: 12px; color: #8b98a5; }
+  #count { font-weight: 800; font-size: 72px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #label { margin-top: 6px; font-size: 10px; color: #8b98a5; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+  #stats { flex: 0 0 auto; display: flex; gap: 12px; font-size: 12px; color: #8b98a5; white-space: nowrap; }
   #stats b { color: #e6edf3; font-variant-numeric: tabular-nums; }
-  #controls { display: flex; gap: 8px; }
-  .ctl { width: 44px; height: 32px; border-radius: 8px; border: 1px solid #263340; background: #121a22; color: #e6edf3; font-size: 15px; cursor: pointer; }
+  #controls { flex: 0 0 auto; display: flex; gap: 6px; width: 100%; }
+  .ctl { flex: 1 1 0; min-width: 0; height: 34px; border-radius: 8px; border: 1px solid #263340; background: #121a22; color: #e6edf3; font-size: 15px; cursor: pointer; }
   .ctl:active { background: #1c2833; }
   .ctl.on { border-color: #22c55e; }
-  #hint { font-size: 10px; color: #55616d; }
+  #hint { flex: 0 1 auto; font-size: 10px; color: #55616d; text-align: center; line-height: 1.25; }
   #err { display: none; position: fixed; left: 8px; right: 8px; bottom: 8px; background: #3b1219; border: 1px solid #b4232f; border-radius: 8px; padding: 8px; font-size: 11px; color: #ffd7db; z-index: 20; }
   #err .row { display: flex; gap: 6px; margin-top: 6px; }
   #err button, .ov button { flex: 1; padding: 6px; border-radius: 6px; border: 1px solid #5a2a31; background: #2a0d12; color: #fff; cursor: pointer; font-size: 11px; }
@@ -55,7 +57,7 @@
     <button class="ctl" id="btnHide" title="Masquer (zone de notification)">&#9601;</button>
     <button class="ctl" id="btnQuit" title="Quitter">&#10005;</button>
   </div>
-  <div id="hint">Seul le nombre de tappes est compté, jamais les touches.</div>
+  <div id="hint">Glisse la fenêtre par le fond. Seul le nombre de tappes est compté, jamais les touches.</div>
 
   <div id="err">
     <div id="errtxt"></div>
@@ -117,14 +119,19 @@
     }
   }
 
+  function fitCount() {
+    var el = $("count");
+    var size = $("big").clientWidth || 200;
+    var n = el.textContent.length;
+    var k = n <= 3 ? 0.36 : n <= 5 ? 0.28 : n <= 7 ? 0.21 : 0.15;
+    el.style.fontSize = Math.round(size * k) + "px";
+  }
+
   function render(s) {
     if (!s) { return; }
     lastState = s;
-    var txt = fmt(s.today);
-    var el = $("count");
-    el.textContent = txt;
-    var n = txt.length;
-    el.style.fontSize = n <= 3 ? "76px" : n <= 5 ? "58px" : n <= 7 ? "42px" : "30px";
+    $("count").textContent = fmt(s.today);
+    fitCount();
     $("session").textContent = fmt(s.session);
     $("total").textContent = fmt(s.total);
     $("rate").textContent = fmt(s.per_min);
@@ -173,6 +180,12 @@
     $("rCancel").addEventListener("click", function () { $("ovReset").style.display = "none"; });
     $("errCopy").addEventListener("click", function () { copyText(errMessage); });
     $("errClose").addEventListener("click", function () { $("err").style.display = "none"; });
+    document.addEventListener("mousedown", function (e) {
+      if (e.button !== 0) { return; }
+      if (e.target.closest("button, #big, #err, .ov")) { return; }
+      call("start_drag");
+    });
+    window.addEventListener("resize", fitCount);
     poll();
     setInterval(poll, 120);
   }

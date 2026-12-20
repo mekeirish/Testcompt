@@ -11,5 +11,5 @@
   "hidden": "pynput.keyboard._win32,pystray._win32",
   "extra": "",
   "bexePage": true,
-  "stamp": 1797787901661
+  "stamp": 1797797946102
 }

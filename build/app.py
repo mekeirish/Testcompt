@@ -6,6 +6,7 @@ import sys
 import threading
 import time
 from collections import deque
+from ctypes import wintypes
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,10 +31,27 @@ STATE_FILE = DATA_DIR / "state.json"
 
 HTML_PAGE = {{HTML_PAGE}}
 
+user32 = ctypes.windll.user32
+user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+user32.FindWindowW.restype = wintypes.HWND
+user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+user32.GetWindowRect.restype = wintypes.BOOL
+user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+user32.GetCursorPos.restype = wintypes.BOOL
+user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
+                                ctypes.c_int, ctypes.c_int, wintypes.UINT]
+user32.SetWindowPos.restype = wintypes.BOOL
+user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+user32.GetAsyncKeyState.restype = ctypes.c_short
+
+SWP_NOSIZE = 0x0001
+SWP_NOZORDER = 0x0004
+SWP_NOACTIVATE = 0x0010
+
 
 def message_box(text):
     try:
-        ctypes.windll.user32.MessageBoxW(0, text, APP_NAME, 0x40)
+        user32.MessageBoxW(0, text, APP_NAME, 0x40)
     except Exception:
         pass
 
@@ -101,6 +119,7 @@ class Api:
         self._paused = False
         self._on_top = True
         self._hidden = False
+        self._dragging = False
         self._session = 0
         self._dirty = False
         self._finalized = False
@@ -194,6 +213,29 @@ class Api:
                     self._save()
             except Exception:
                 pass
+
+    # ---------- déplacement de la fenêtre ----------
+    def _drag_loop(self):
+        try:
+            hwnd = user32.FindWindowW(None, APP_NAME)
+            if not hwnd:
+                return
+            rect = wintypes.RECT()
+            start = wintypes.POINT()
+            if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                return
+            user32.GetCursorPos(ctypes.byref(start))
+            x0, y0 = rect.left, rect.top
+            flags = SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
+            while user32.GetAsyncKeyState(0x01) & 0x8000:
+                cur = wintypes.POINT()
+                user32.GetCursorPos(ctypes.byref(cur))
+                user32.SetWindowPos(hwnd, None, x0 + (cur.x - start.x), y0 + (cur.y - start.y), 0, 0, flags)
+                time.sleep(0.008)
+        except Exception:
+            pass
+        finally:
+            self._dragging = False
 
     # ---------- démarrage ----------
     def _start(self):
@@ -308,6 +350,14 @@ class Api:
         return self._snapshot()
 
     @safe
+    def start_drag(self):
+        if self._dragging:
+            return False
+        self._dragging = True
+        threading.Thread(target=self._drag_loop, daemon=True).start()
+        return True
+
+    @safe
     def reset(self, scope):
         with self._lock:
             self._roll()
@@ -368,10 +418,10 @@ def main():
         APP_NAME,
         "http://127.0.0.1:%d/" % PORT,
         js_api=api,
-        width=300,
-        height=360,
+        width=320,
+        height=400,
         frameless=True,
-        easy_drag=True,
+        easy_drag=False,
         on_top=True,
         resizable=False,
         background_color="#0b0f14",
