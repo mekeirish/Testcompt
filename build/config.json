@@ -1,0 +1,15 @@
+{
+  "name": "Testcompt",
+  "mode": "py",
+  "arch": "x64",
+  "web": null,
+  "onefile": true,
+  "windowed": true,
+  "icon": true,
+  "iconFromRepo": false,
+  "files": [],
+  "hidden": "pynput.keyboard._win32,pystray._win32",
+  "extra": "",
+  "bexePage": true,
+  "stamp": 1797787901661
+}

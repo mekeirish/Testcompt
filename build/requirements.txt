@@ -1,0 +1,4 @@
+pywebview
+pynput
+pystray
+Pillow
