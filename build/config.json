@@ -8,8 +8,8 @@
   "icon": true,
   "iconFromRepo": false,
   "files": [],
-  "hidden": "pynput.keyboard._win32,pystray._win32",
+  "hidden": "",
   "extra": "",
   "bexePage": true,
-  "stamp": 1797797946102
+  "stamp": 1798156549643
 }

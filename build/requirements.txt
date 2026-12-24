@@ -1,4 +1,7 @@
 pywebview
-pynput
-pystray
-Pillow
+segno
+python-pptx
+python-docx
+pypdfium2
+pillow
+lxml
